@@ -47,10 +47,13 @@ digraph howto {
   }
 
   recreate [label="rebuild venv if broken\nrm -rf .venv; python3.12 -m venv .venv;\npip install -e .", shape=box, fillcolor="#2e1f1f", color="#ff0000"];
+  
+  tts [label="TTS Audio Cache\n~/.hermes/cache/audio/tts_<timestamp>.ogg\nPlay: mpv --no-video <file>", fillcolor="#2e1f2e", color="#ff00ff"];
 
   cd -> v -> run -> model;
   v -> s1 [style=dashed, label="resolves"];
   run -> flags [style=dotted];
   model -> va; model -> vb;
+  run -> tts [label="generates", style=dashed];
   v -> recreate [label="on ModuleNotFoundError", style=dashed, color="#ff0000"];
 }

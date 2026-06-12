@@ -39,3 +39,12 @@ Change the active backend model directly in chat or globally:
     ```bash
     ollama ps
     ```
+
+### Playing TTS Audio
+If TTS is enabled and generating response audio, you can locate and play the cached output audio files:
+1.  **Locate files**: Look in `~/.hermes/cache/audio/` for files named `tts_<timestamp>.ogg` or `tts_<timestamp>.mp3`.
+2.  **Play audio**: Use `mpv` (or any other standard media player) to play the file from the CLI:
+    ```bash
+    mpv --no-video ~/.hermes/cache/audio/tts_20260612_170406.ogg
+    ```
+
