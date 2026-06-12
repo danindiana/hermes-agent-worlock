@@ -1,0 +1,77 @@
+digraph inference_optimization {
+  bgcolor="#0d0e15";
+  label="Model Inference Optimization Taxonomy";
+  labelloc="t"; fontname="Helvetica,Arial,sans-serif"; fontsize=20; fontcolor="#00ffff";
+  rankdir=LR;
+
+  node [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#ffffff",
+    style="filled,rounded",
+    shape=box,
+    color="#ff007f",
+    fillcolor="#16161e",
+    penwidth=1.5
+  ];
+
+  edge [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=10,
+    fontcolor="#39ff14",
+    color="#39ff14",
+    penwidth=1.2
+  ];
+
+  // Root Node
+  fp16_model [label="FP16/BF16 Base Model\n(High VRAM & Compute)", fillcolor="#1f1f2e", color="#00ffff", shape=doubleoctagon];
+
+  // Subgraph Quantization
+  subgraph cluster_quantization {
+    label="1. Quantization (Reduce Precision)";
+    style="rounded,filled"; color="#ff00ff"; fillcolor="#1c101c";
+    gguf [label="GGUF (llama.cpp)\nK-Quants (Q4_K_M, Q8_0)\nCPU/GPU Offloading", fillcolor="#2e1f2e"];
+    awq [label="AWQ (Activation-aware)\nPreserves salient weights\nExcellent GPU runtime speed", fillcolor="#2e1f2e"];
+    gptq [label="GPTQ (Post-Training)\nSecond-order calibration\nStatic GPU execution", fillcolor="#2e1f2e"];
+    fp8 [label="FP8 Precision\nFlashAttention-3 / H100s\nHigh throughput training/infer", fillcolor="#2e1f2e"];
+  }
+
+  // Subgraph Pruning
+  subgraph cluster_pruning {
+    label="2. Pruning (Remove Redundancy)";
+    style="rounded,filled"; color="#ffff00"; fillcolor="#1c1c10";
+    unstructured [label="Unstructured Pruning\nMask individual weights\nNeeds sparse kernels", fillcolor="#2e2e1f"];
+    structured [label="Structured Pruning\nRemove entire heads/channels\nSaves compute on standard hardware", fillcolor="#2e2e1f"];
+    sparse_gpt [label="SparseGPT\nOne-shot pruning without retraining\nSupports up to 50% sparsity", fillcolor="#2e2e1f"];
+  }
+
+  // Subgraph Batching
+  subgraph cluster_batching {
+    label="3. Serving & Batching (Throughput)";
+    style="rounded,filled"; color="#00ffff"; fillcolor="#101c24";
+    static_batch [label="Static Batching\nWait for buffer to fill\nCreates latency spikes", fillcolor="#1f2e2e"];
+    continuous_batch [label="Continuous Batching\nIteration-level scheduling\nGroup tokens dynamically", fillcolor="#1f2e2e"];
+    paged_attention [label="PagedAttention (vLLM)\nNon-contiguous KV Cache allocation\nReduces memory waste to < 4%", fillcolor="#1f2e2e"];
+  }
+
+  // Outputs
+  optimized [label="High-Throughput\nLow-Latency Deployment\n(vLLM, Ollama, TensorRT-LLM)", fillcolor="#1f2e1f", color="#39ff14", shape=doubleoctagon];
+
+  // Connections
+  fp16_model -> gguf;
+  fp16_model -> awq;
+  fp16_model -> unstructured;
+  fp16_model -> structured;
+  fp16_model -> static_batch [style=dashed];
+  
+  gguf -> optimized;
+  awq -> optimized;
+  gptq -> optimized;
+  fp8 -> optimized;
+  
+  structured -> optimized;
+  sparse_gpt -> optimized;
+  
+  continuous_batch -> optimized;
+  paged_attention -> optimized;
+}
