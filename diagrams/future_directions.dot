@@ -1,11 +1,29 @@
 digraph future_directions {
+  bgcolor="#0d0e15";
   label="Future directions — hardening the worlock deployment";
-  labelloc="t"; fontname="Helvetica"; fontsize=20;
-  rankdir=LR; bgcolor="#fbfbfd";
-  node [fontname="Helvetica", fontsize=11, style="filled,rounded", shape=box, color="#34344a", fillcolor="#eef1f7"];
-  edge [fontname="Helvetica", fontsize=9, color="#5a5a72"];
+  labelloc="t"; fontname="Helvetica,Arial,sans-serif"; fontsize=20; fontcolor="#00ffff";
+  rankdir=LR;
 
-  root [label="Root cause to design out:\nambient interpreter selection\n(env python3 + activation order)", shape=box, fillcolor="#fdeede", color="#b4791f", penwidth=1.5];
+  node [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#ffffff",
+    style="filled,rounded",
+    shape=box,
+    color="#ff007f",
+    fillcolor="#16161e",
+    penwidth=1.5
+  ];
+
+  edge [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=9,
+    fontcolor="#39ff14",
+    color="#39ff14",
+    penwidth=1.2
+  ];
+
+  root [label="Root cause to design out:\nambient interpreter selection\n(env python3 + activation order)", shape=box, fillcolor="#2e1f1f", color="#ff00ff", penwidth=2.0];
 
   n1 [label="1. Pin Python explicitly\n.python-version (3.12) and/or\nfork-local shebang → .venv/bin/python"];
   n2 [label="2. Bootstrap script / Makefile\nmake setup / make run\none command, no skipped steps"];

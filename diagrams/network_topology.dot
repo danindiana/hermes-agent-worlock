@@ -1,44 +1,62 @@
 digraph network_topology {
+  bgcolor="#0d0e15";
   label="worlock — bare-metal host & network topology for hermes-agent";
-  labelloc="t"; fontname="Helvetica"; fontsize=20;
-  rankdir=LR; bgcolor="#fbfbfd"; compound=true;
-  node [fontname="Helvetica", fontsize=11, style="filled,rounded", shape=box, color="#34344a", fillcolor="#eef1f7"];
-  edge [fontname="Helvetica", fontsize=9, color="#5a5a72"];
+  labelloc="t"; fontname="Helvetica,Arial,sans-serif"; fontsize=20; fontcolor="#00ffff";
+  rankdir=LR;
+
+  node [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#ffffff",
+    style="filled,rounded",
+    shape=box,
+    color="#ff007f",
+    fillcolor="#16161e",
+    penwidth=1.5
+  ];
+
+  edge [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=9,
+    fontcolor="#39ff14",
+    color="#39ff14",
+    penwidth=1.2
+  ];
 
   subgraph cluster_host {
     label="host: worlock  (Ubuntu 22.04.5 · kernel 6.8.12 · zsh)";
-    style="rounded,filled"; color="#9aa7bd"; fillcolor="#f1f4fb";
+    style="rounded,filled"; color="#ff00ff"; fillcolor="#1c101c";
 
-    cpu  [label="AMD Ryzen 9 5950X\n16c/32t · 125 GiB RAM", fillcolor="#e7ecf7"];
+    cpu  [label="AMD Ryzen 9 5950X\n16c/32t · 125 GiB RAM", fillcolor="#1f2e2e", color="#00ffff"];
 
     subgraph cluster_gpu {
-      label="Dual NVIDIA (driver 580.159.03)"; style="rounded,filled"; color="#1f8b5a"; fillcolor="#e9f7f0";
-      g5080 [label="RTX 5080\n~16 GB VRAM", fillcolor="#d6f2e4"];
-      g3080 [label="RTX 3080\n~10 GB VRAM", fillcolor="#d6f2e4"];
+      label="Dual NVIDIA (driver 580.159.03)"; style="rounded,filled"; color="#00ffff"; fillcolor="#101c24";
+      g5080 [label="RTX 5080\n~16 GB VRAM", fillcolor="#1f2e1f", color="#39ff14"];
+      g3080 [label="RTX 3080\n~10 GB VRAM", fillcolor="#1f2e1f", color="#39ff14"];
     }
 
     subgraph cluster_proc {
-      label="processes"; style="rounded,filled"; color="#b4791f"; fillcolor="#fbf3e7";
-      hermes [label="hermes-agent\n.venv (Python 3.12)\n./hermes", fillcolor="#ffe9c9"];
-      ollama [label="Ollama  127.0.0.1:11434\n/v1 + native root\n(localhost-only)", shape=cylinder, fillcolor="#ffe9c9"];
+      label="processes"; style="rounded,filled"; color="#ffff00"; fillcolor="#1c1c10";
+      hermes [label="hermes-agent\n.venv (Python 3.12)\n./hermes", fillcolor="#2e1f2e", color="#ff00ff"];
+      ollama [label="Ollama  127.0.0.1:11434\n/v1 + native root\n(localhost-only)", shape=cylinder, fillcolor="#2e1f2e", color="#ff00ff"];
     }
 
-    venvshared [label="shared venv (Py 3.10)\n/home/jeb/programs/.../venv\n✗ wrong for hermes", fillcolor="#f7d6d6", color="#b41f1f", style="filled,dashed"];
+    venvshared [label="shared venv (Py 3.10)\n/home/jeb/programs/.../venv\n✗ wrong for hermes", fillcolor="#2e1f1f", color="#ff0000", style="filled,dashed"];
   }
 
-  lan   [label="LAN  enp9s0\n192.168.1.85/24 (DHCP)", shape=oval, fillcolor="#e7ecf7"];
-  router[label="ATT BGW210 router\n192.168.1.254", shape=oval, fillcolor="#e7ecf7"];
-  vpn   [label="PIA WireGuard\nwgpia0", shape=oval, fillcolor="#f3e7fb"];
+  lan   [label="LAN  enp9s0\n192.168.1.85/24 (DHCP)", shape=oval, fillcolor="#1f2e2e", color="#00ffff"];
+  router[label="ATT BGW210 router\n192.168.1.254", shape=oval, fillcolor="#1f2e2e", color="#00ffff"];
+  vpn   [label="PIA WireGuard\nwgpia0", shape=oval, fillcolor="#2e1f2e", color="#ff00ff"];
 
   subgraph cluster_gh {
-    label="GitHub remotes"; style="rounded,filled"; color="#9aa7bd"; fillcolor="#f1f4fb";
-    origin  [label="origin → NousResearch/hermes-agent\n(pull upstream)", fillcolor="#e7ecf7"];
-    private [label="private → danindiana/hermes-agent-worlock\n(push fork)", fillcolor="#dde7f7"];
+    label="GitHub remotes"; style="rounded,filled"; color="#ff00ff"; fillcolor="#1c101c";
+    origin  [label="origin → NousResearch/hermes-agent\n(pull upstream)", fillcolor="#1f2e2e", color="#00ffff"];
+    private [label="private → danindiana/hermes-agent-worlock\n(push fork)", fillcolor="#1f2e2e", color="#00ffff"];
   }
 
-  hermes -> ollama [label="localhost /v1", color="#1f8b5a", penwidth=1.5];
-  ollama -> g5080 [label="VRAM", color="#1f8b5a"]; ollama -> g3080 [label="OLLAMA_SCHED_SPREAD", color="#1f8b5a"];
-  hermes -> cpu [style=dotted]; hermes -> venvshared [label="fallback (avoided)", style=dashed, color="#b41f1f"];
+  hermes -> ollama [label="localhost /v1", color="#39ff14", penwidth=1.5];
+  ollama -> g5080 [label="VRAM", color="#39ff14"]; ollama -> g3080 [label="OLLAMA_SCHED_SPREAD", color="#39ff14"];
+  hermes -> cpu [style=dotted]; hermes -> venvshared [label="fallback (avoided)", style=dashed, color="#ff0000"];
   cpu -> lan; lan -> router; router -> vpn [style=dotted];
   hermes -> origin [label="git pull", style=dashed];
   hermes -> private [label="git push", style=dashed];

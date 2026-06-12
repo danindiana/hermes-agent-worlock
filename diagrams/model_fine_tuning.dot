@@ -1,0 +1,45 @@
+digraph model_fine_tuning {
+  bgcolor="#0d0e15";
+  label="Fine-Tuning & Quantization Workflow: Carnice-9b";
+  labelloc="t";
+  fontname="Helvetica,Arial,sans-serif";
+  fontsize=18;
+  fontcolor="#00ffff";
+  rankdir=TB;
+
+  node [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#ffffff",
+    style="filled,rounded",
+    shape=box,
+    color="#ff007f",
+    fillcolor="#16161e",
+    penwidth=1.5
+  ];
+
+  edge [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=9,
+    fontcolor="#39ff14",
+    color="#39ff14",
+    penwidth=1.2
+  ];
+
+  // Steps
+  init_weights [label="1. Base Weights\nQwen3.5-9B-Instruct", fillcolor="#1f1f2e", color="#00ffff"];
+  data_curation [label="2. Training Data\nHermes-aligned agent datasets & SFT tool-use logs", fillcolor="#2e1f2e", color="#ff00ff"];
+  sft_loop      [label="3. SFT Training Loop\nAxolotl / LLaMA-Factory (Deepspeed Zero-3)\nLoRA / Full Parameter Tuning", fillcolor="#2e1f2e", color="#ff00ff"];
+  eval_stage    [label="4. Evaluation / Verification\nValidate tool use correctness & JSON output parser", fillcolor="#2e2e1f", color="#ffff00"];
+  gguf_conv     [label="5. llama.cpp conversion\nConvert to fp16/bf16 & quantize to Q8_0 GGUF", fillcolor="#1f2e1f", color="#39ff14"];
+  ollama_push   [label="6. Ollama Modelfile Build\nSet num_ctx=131072, qwen3.5 RENDERER & PARSER", fillcolor="#1f2e2e", color="#00ffff"];
+  deployed      [label="Active Deployment\ncarnice-9b:latest on worlock GPU", fillcolor="#1f2e1f", color="#39ff14", shape=doubleoctagon];
+
+  // Edges
+  init_weights -> sft_loop;
+  data_curation -> sft_loop;
+  sft_loop -> eval_stage [label="Checkpoint model"];
+  eval_stage -> gguf_conv [label="If passes tests"];
+  gguf_conv -> ollama_push;
+  ollama_push -> deployed [label="ollama run"];
+}

@@ -1,0 +1,67 @@
+digraph model_training_data {
+  bgcolor="#0d0e15";
+  label="Model Training Data Pipeline: Qwen3.5 & Carnice Tuning";
+  labelloc="t";
+  fontname="Helvetica,Arial,sans-serif";
+  fontsize=18;
+  fontcolor="#00ffff";
+  rankdir=LR;
+
+  node [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#ffffff",
+    style="filled,rounded",
+    shape=box,
+    color="#ff007f",
+    fillcolor="#16161e",
+    penwidth=1.5
+  ];
+
+  edge [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=9,
+    fontcolor="#39ff14",
+    color="#39ff14",
+    penwidth=1.2
+  ];
+
+  // Raw Corpora
+  subgraph cluster_raw {
+    label="1. Base Pre-training Data";
+    style="rounded,filled"; color="#00ffff"; fillcolor="#101c24";
+    web_text [label="Multilingual Web Crawls\n(Diverse languages/domains)", fillcolor="#1f2e2e"];
+    code_repos [label="GitHub & Open Code\n(Source repositories & scripts)", fillcolor="#1f2e2e"];
+    books_math [label="Scientific Papers, Math,\n& Book Corpora", fillcolor="#1f2e2e"];
+  }
+
+  // SFT Data
+  subgraph cluster_sft {
+    label="2. SFT alignment (Instruct)";
+    style="rounded,filled"; color="#ff00ff"; fillcolor="#1c101c";
+    tool_calls [label="Multi-turn Tool Calling\nTrajectories & JSON Schemas", fillcolor="#2e1f2e"];
+    instruction_following [label="Hard Rule-Following Tasks\n& Complex Instructions", fillcolor="#2e1f2e"];
+  }
+
+  // RL / CoT Data
+  subgraph cluster_rl {
+    label="3. Reasoning / CoT Tuning";
+    style="rounded,filled"; color="#ffff00"; fillcolor="#1c1c10";
+    cot_trajectories [label="Chain-of-Thought (CoT)\nReasoning Step-by-Step Data", fillcolor="#2e2e1f"];
+    rl_feedback [label="RLHF / GRPO Verifier Data\n(Correctness rewards for agents)", fillcolor="#2e2e1f"];
+  }
+
+  // Final Merge
+  model_checkpoint [label="Carnice-9b Final Weights", fillcolor="#1f2e1f", color="#39ff14", shape=doubleoctagon];
+
+  // Flows
+  web_text -> tool_calls [style=dashed, label="Pre-train base"];
+  code_repos -> tool_calls [style=dashed];
+  books_math -> instruction_following [style=dashed];
+  
+  tool_calls -> cot_trajectories [label="Supervised Align"];
+  instruction_following -> rl_feedback [label="Supervised Align"];
+  
+  cot_trajectories -> model_checkpoint [label="RL Training"];
+  rl_feedback -> model_checkpoint [label="RL Training"];
+}

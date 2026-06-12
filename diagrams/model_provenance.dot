@@ -1,0 +1,43 @@
+digraph model_provenance {
+  bgcolor="#0d0e15";
+  label="Model Provenance & Lineage: Carnice-9b";
+  labelloc="t";
+  fontname="Helvetica,Arial,sans-serif";
+  fontsize=18;
+  fontcolor="#00ffff";
+  rankdir=LR;
+
+  node [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#ffffff",
+    style="filled,rounded",
+    shape=box,
+    color="#ff007f",
+    fillcolor="#16161e",
+    penwidth=1.5
+  ];
+
+  edge [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=9,
+    fontcolor="#39ff14",
+    color="#39ff14",
+    penwidth=1.2
+  ];
+
+  // Nodes
+  qwen_base    [label="Qwen3.5-9B Base\n(Alibaba Group)\nPre-trained Core Model", fillcolor="#1f1f2e", color="#00ffff"];
+  qwen_instruct[label="Qwen3.5-9B-Instruct\nInstruction Fine-Tuned", fillcolor="#1f1f2e", color="#00ffff"];
+  kai_os_tuning[label="kai-os Fine-Tuning\nAgentic Optimization\n& Tool-use Alignment", fillcolor="#2e1f2e", color="#ff00ff", penwidth=2.0];
+  gguf_export  [label="GGUF Quantization\nCarnice-9b-Q8_0.gguf\n(kai-os HF Repo)", fillcolor="#1f2e1f", color="#39ff14"];
+  ollama_import[label="Ollama Modelfile\ncarnice-9b:latest\n(num_ctx 131072)", fillcolor="#2e2e1f", color="#ffff00"];
+  hermes_agent [label="Hermes Agent Loop\nActive Session Controller\n(worlock localhost)", fillcolor="#1f2e2e", color="#00ffff", shape=doubleoctagon];
+
+  // Connections
+  qwen_base -> qwen_instruct [label="SFT / RLHF"];
+  qwen_instruct -> kai_os_tuning [label="Hermes Target Align"];
+  kai_os_tuning -> gguf_export [label="llama.cpp quantize"];
+  gguf_export -> ollama_import [label="ollama create"];
+  ollama_import -> hermes_agent [label="API /v1/chat"];
+}

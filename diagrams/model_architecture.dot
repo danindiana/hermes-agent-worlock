@@ -1,0 +1,53 @@
+digraph model_architecture {
+  bgcolor="#0d0e15";
+  label="Model Architecture: Carnice-9b (Qwen3.5-9B based)";
+  labelloc="t";
+  fontname="Helvetica,Arial,sans-serif";
+  fontsize=18;
+  fontcolor="#00ffff";
+  rankdir=TB;
+
+  node [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=11,
+    fontcolor="#ffffff",
+    style="filled,rounded",
+    shape=box,
+    color="#ff007f",
+    fillcolor="#16161e",
+    penwidth=1.5
+  ];
+
+  edge [
+    fontname="Helvetica,Arial,sans-serif",
+    fontsize=9,
+    fontcolor="#39ff14",
+    color="#39ff14",
+    penwidth=1.2
+  ];
+
+  // System Layer
+  prompt [label="Input: ChatML Prompt\n(System, User, Tool context)", fillcolor="#1f2e2e", color="#00ffff"];
+  tokenizer [label="Qwen Tokenizer\n(151,643 Vocab Size)", fillcolor="#1f1f2e"];
+
+  // Transformer Layer
+  subgraph cluster_transformer {
+    label="Decoder-Only Transformer Block x N";
+    style="rounded,filled"; color="#ff00ff"; fillcolor="#1b101c";
+    
+    rope [label="RoPE (Rotary Position Embeddings)\nUp to 256k context support", fillcolor="#2e1f2e"];
+    gqa  [label="GQA (Grouped-Query Attention)\n8 Key-Value Heads / 32 Query Heads", fillcolor="#2e1f2e"];
+    swiglu [label="SwiGLU Activation\nFeed-Forward Network (FFN)", fillcolor="#2e1f2e"];
+    
+    rope -> gqa -> swiglu;
+  }
+
+  // Inference Layer
+  unembedding [label="LM Head & Unembedding\nLogits Output", fillcolor="#1f1f2e"];
+  parser [label="Ollama RENDERER & PARSER\nSeparates <thought> (Reasoning)\nfrom Final Response Content", fillcolor="#2e2e1f", color="#ffff00"];
+  output [label="Output: Agent Action / Tool Call", fillcolor="#1f2e1f", color="#39ff14"];
+
+  // Outer connections
+  prompt -> tokenizer -> rope;
+  swiglu -> unembedding -> parser -> output;
+}
