@@ -1,6 +1,6 @@
 # Model Investigation & Session Record
 **Timestamp:** 2026-06-12 16:08:01  
-**Session Folder:** `20260612_160801`
+**Session Folder:** `20260612_160801_carnice9b_model_research`
 
 ---
 
