@@ -1,295 +1,263 @@
 <p align="center">
-  <img src="diagrams/logo.svg" alt="Hermes Agent — worlock" width="100%">
+  <img src="assets/banner.png" alt="Hermes Agent" width="100%">
 </p>
 
-# Hermes Agent — worlock deployment ☤
+# Hermes Agent ☤
+<p align="center">
+  <a href="https://hermes-agent.nousresearch.com/">Hermes Agent</a> | <a href="https://hermes-agent.nousresearch.com/">Hermes Desktop</a>
+</p>
+<p align="center">
+  <a href="https://hermes-agent.nousresearch.com/docs/"><img src="https://img.shields.io/badge/Docs-hermes--agent.nousresearch.com-FFD700?style=for-the-badge" alt="Documentation"></a>
+  <a href="https://discord.gg/NousResearch"><img src="https://img.shields.io/badge/Discord-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Discord"></a>
+  <a href="https://github.com/NousResearch/hermes-agent/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=for-the-badge" alt="License: MIT"></a>
+  <a href="https://nousresearch.com"><img src="https://img.shields.io/badge/Built%20by-Nous%20Research-blueviolet?style=for-the-badge" alt="Built by Nous Research"></a>
+  <a href="README.zh-CN.md"><img src="https://img.shields.io/badge/Lang-中文-red?style=for-the-badge" alt="中文"></a>
+  <a href="README.ur-pk.md"><img src="https://img.shields.io/badge/Lang-اردو-green?style=for-the-badge" alt="اردو"></a>
+  <a href="README.es.md"><img src="https://img.shields.io/badge/Lang-Español-orange?style=for-the-badge" alt="Español"></a>
+</p>
 
-> **Public fork** of [NousResearch/hermes-agent](https://github.com/NousResearch/hermes-agent), deployed
-> **bare-metal** on the host **`worlock`**. This README documents *this machine's* install — the venv fix
-> that got `./hermes` running, the local **Ollama** integration, and the `/model` picker work done on top of
-> upstream. The original upstream README is preserved verbatim at [`UPSTREAM_README.md`](UPSTREAM_README.md).
+**The self-improving AI agent built by [Nous Research](https://nousresearch.com).** It's the only agent with a built-in learning loop — it creates skills from experience, improves them during use, nudges itself to persist knowledge, searches its own past conversations, and builds a deepening model of who you are across sessions. Run it on a $5 VPS, a GPU cluster, or serverless infrastructure that costs nearly nothing when idle. It's not tied to your laptop — talk to it from Telegram while it works on a cloud VM.
 
-![License](https://img.shields.io/badge/license-MIT-blue)
-![Python](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
-![Package](https://img.shields.io/badge/hermes--agent-0.10.0-7a3fb4)
-![Host](https://img.shields.io/badge/host-worlock-34344a)
-![GPU](https://img.shields.io/badge/GPU-RTX%205080%20%2B%203080-1f8b5a?logo=nvidia&logoColor=white)
-![Ollama](https://img.shields.io/badge/Ollama-localhost%3A11434-b4791f)
+Use any model you want — [Nous Portal](https://portal.nousresearch.com), OpenRouter, OpenAI, your own endpoint, and [many others](https://hermes-agent.nousresearch.com/docs/integrations/providers). Switch with `hermes model` — no code changes, no lock-in.
 
----
-
-## Table of contents
-
-1. [What is Hermes Agent?](#what-is-hermes-agent)
-2. [What this fork adds](#what-this-fork-adds)
-3. [Architecture](#architecture)
-4. [Bare-metal host & network topology](#bare-metal-host--network-topology)
-5. [TL;DR — running it on worlock](#tldr--running-it-on-worlock)
-6. [How-To (operator runbook)](#how-to-operator-runbook)
-7. [Ollama integration](#ollama-integration)
-8. [The deployment story (why a local venv exists)](#the-deployment-story-why-a-local-venv-exists)
-9. [Lessons learned](#lessons-learned)
-10. [Future directions](#future-directions)
-11. [Release / modification history](#release--modification-history)
-12. [Troubleshooting](#troubleshooting)
-13. [Companion documentation](#companion-documentation)
-14. [License](#license)
+<table>
+<tr><td><b>A real terminal interface</b></td><td>Full TUI with multiline editing, slash-command autocomplete, conversation history, interrupt-and-redirect, and streaming tool output.</td></tr>
+<tr><td><b>Lives where you do</b></td><td>Telegram, Discord, Slack, WhatsApp, Signal, and CLI — all from a single gateway process. Voice memo transcription, cross-platform conversation continuity.</td></tr>
+<tr><td><b>A closed learning loop</b></td><td>Agent-curated memory with periodic nudges. Autonomous skill creation after complex tasks. Skills self-improve during use. FTS5 session search with LLM summarization for cross-session recall. <a href="https://github.com/plastic-labs/honcho">Honcho</a> dialectic user modeling. Compatible with the <a href="https://agentskills.io">agentskills.io</a> open standard.</td></tr>
+<tr><td><b>Scheduled automations</b></td><td>Built-in cron scheduler with delivery to any platform. Daily reports, nightly backups, weekly audits — all in natural language, running unattended.</td></tr>
+<tr><td><b>Delegates and parallelizes</b></td><td>Spawn isolated subagents for parallel workstreams. Write Python scripts that call tools via RPC, collapsing multi-step pipelines into zero-context-cost turns.</td></tr>
+<tr><td><b>Runs anywhere, not just your laptop</b></td><td>Six terminal backends — local, Docker, SSH, Singularity, Modal, and Daytona. Daytona and Modal offer serverless persistence — your agent's environment hibernates when idle and wakes on demand, costing nearly nothing between sessions. Run it on a $5 VPS or a GPU cluster.</td></tr>
+<tr><td><b>Research-ready</b></td><td>Batch trajectory generation, trajectory compression for training the next generation of tool-calling models.</td></tr>
+</table>
 
 ---
 
-## What is Hermes Agent?
+## Quick Install
 
-Hermes Agent is Nous Research's self-improving AI assistant with tool-calling capabilities. It creates
-skills from experience, improves them during use, searches its own past conversations, and builds a
-persistent model of the user across sessions. It runs locally, in Docker, over SSH, or on serverless
-backends, and can be reached from a terminal TUI or messaging platforms (Telegram, Discord, Slack,
-WhatsApp, Signal). See [`UPSTREAM_README.md`](UPSTREAM_README.md) for the full feature tour and the
-canonical install path.
-
-The Python package is `hermes-agent` (version 0.10.0), launched via the `./hermes` wrapper script.
-
-## What this fork adds
-
-This fork is a **deployment + local-inference** layer on top of upstream. Three things:
-
-1. **Bare-metal install that actually runs.** A dedicated Python 3.12 `.venv` resolves the
-   `ModuleNotFoundError` / wrong-interpreter / `requires-python >=3.11` trap chain that blocked `./hermes`
-   on worlock. See [The deployment story](#the-deployment-story-why-a-local-venv-exists).
-2. **Local Ollama wired in** through Ollama's OpenAI-compatible `/v1` API — run Hermes entirely on
-   worlock's dual GPUs with no cloud spend. See [Ollama integration](#ollama-integration).
-3. **A reworked `/model` picker** — lists *live* Ollama models, persists the selection to `config.yaml`,
-   shows the active model in the status bar, unloads the previous model from VRAM on switch, and no longer
-   reverts the picked model on the next turn.
-
-Everything is documented in the companion docs (see [the table below](#companion-documentation)).
-
-## Architecture
-
-How the pieces fit together — entry/TUI, the agent core, extensions (MCP/ACP/messaging), and the provider
-layer where the worlock fork lives (orange = fork-specific):
-
-![Architecture](diagrams/architecture.png)
-
-- **Entry / TUI** — `./hermes` (a thin `env python3` wrapper) launches `cli.py`, a Fire-based CLI with a
-  `prompt_toolkit` TUI exposing subcommands (`chat`, `model`, `setup`, `gateway`, `cron`, `mcp`, …).
-- **Agent core** — `run_agent.AIAgent` runs the turn loop; `_build_api_kwargs()` assembles the outgoing
-  request (the model field is what you verify after a switch), `switch_model()` changes the live model.
-- **Provider layer** — requests go either to the **Anthropic-wire** provider (`claude-*`, cloud) or to a
-  **`custom`** OpenAI-compatible provider. On worlock the custom provider is the local Ollama endpoint.
-  `hermes_cli/model_switch.py` (the fork's `/model` picker) drives selection, persistence to
-  `~/.hermes/config.yaml`, and VRAM unload.
-
-> SVG (crisp at any zoom): [`diagrams/architecture.svg`](diagrams/architecture.svg)
-
-## Bare-metal host & network topology
-
-`worlock` is a Ryzen 9 5950X workstation with two NVIDIA GPUs. Ollama binds **localhost-only** on
-`:11434`; Hermes reaches it over the loopback `/v1` endpoint. Git has two remotes — `origin` (pull
-upstream) and `private` (push this fork).
-
-![Network topology](diagrams/network_topology.png)
-
-| | |
-|---|---|
-| Hostname / user | `worlock` / `jeb` (NOPASSWD sudo) |
-| OS / kernel / shell | Ubuntu 22.04.5 LTS / Linux 6.8.12 / zsh |
-| CPU / RAM | AMD Ryzen 9 5950X (16c/32t) / 125 GiB |
-| GPUs (driver 580.159.03) | RTX 5080 (~16 GB) + RTX 3080 (~10 GB) ≈ 26.5 GB VRAM |
-| LAN | enp9s0 — 192.168.1.85/24 (DHCP) |
-| Hermes path / venv | `/home/jeb/hermes-agent` / `./.venv` (Python 3.12) |
-| Ollama | `127.0.0.1:11434` (`/v1` OpenAI-compat + native root), localhost-only |
-
-Full hardware/OS detail: [`bare_metal_system.md`](bare_metal_system.md) ·
-[`bare_metal_system_config.md`](bare_metal_system_config.md) · [`bare_metal_configs.md`](bare_metal_configs.md).
-
-> SVG: [`diagrams/network_topology.svg`](diagrams/network_topology.svg)
-
-## TL;DR — running it on worlock
+### Linux, macOS, WSL2, Termux
 
 ```bash
-cd /home/jeb/hermes-agent
-v            # activates ./.venv (Python 3.12) via the `v` shell alias
-./hermes     # launches the agent
+curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
 ```
 
-If `./hermes` crashes with `ModuleNotFoundError: No module named 'prompt_toolkit'`, the local venv is not
-active — see [Troubleshooting](#troubleshooting).
+### Windows (native, PowerShell)
 
-## How-To (operator runbook)
+> **Heads up:** Native Windows runs Hermes without WSL — CLI, gateway, TUI, and tools all work natively. If you'd rather use WSL2, the Linux/macOS one-liner above works there too. Found a bug? Please [file issues](https://github.com/NousResearch/hermes-agent/issues).
 
-The everyday flow: `cd` into the repo, activate the venv with `v` (which prefers `./.venv` via `v.sh`'s
-search order), run a `./hermes` subcommand, switch models with `/model`, and verify at two layers.
+Run this in PowerShell:
 
-![How-To flow](diagrams/howto.png)
+```powershell
+iex (irm https://hermes-agent.nousresearch.com/install.ps1)
+```
 
-**Activate** — `v` is `source /home/jeb/bin/v.sh`; it sources the first venv it finds, with `./.venv` first
-and the shared Python-3.10 venv last (the wrong one for hermes). On success it prints the active
-interpreter.
+The installer handles everything: uv, Python 3.11, Node.js, ripgrep, ffmpeg, **and a portable Git Bash** (MinGit, unpacked to `%LOCALAPPDATA%\hermes\git` — no admin required, completely isolated from any system Git install). Hermes uses this bundled Git Bash to run shell commands.
 
-**Run** — common subcommands:
+If you already have Git installed, the installer detects it and uses that instead. Otherwise a ~45MB MinGit download is all you need — it won't touch or interfere with any system Git.
+
+> **Android / Termux:** The tested manual path is documented in the [Termux guide](https://hermes-agent.nousresearch.com/docs/getting-started/termux). On Termux, Hermes installs a curated `.[termux]` extra because the full `.[all]` extra currently pulls Android-incompatible voice dependencies.
+>
+> **Windows:** Native Windows is fully supported — the PowerShell one-liner above installs everything. If you'd rather use WSL2, the Linux command works there too. Native Windows install lives under `%LOCALAPPDATA%\hermes`; WSL2 installs under `~/.hermes` as on Linux.
+
+After installation:
 
 ```bash
-./hermes               # default interactive chat
-./hermes --help        # top-level usage and subcommands
-./hermes chat          # interactive chat
-./hermes model         # select default model and provider
-./hermes setup         # interactive setup wizard
-./hermes status        # status
-./hermes sessions      # list/inspect past sessions
-./hermes mcp           # MCP server management
+source ~/.bashrc    # reload shell (or: source ~/.zshrc)
+hermes              # start chatting!
 ```
 
-Others: `gateway`, `cron`, `webhook`, `hooks`, `doctor`, `backup`, `import`, `config`, `skills`,
-`plugins`, `memory`, `tools`, `dashboard`, `logs`. Global flags worth knowing: `--resume SESSION`,
-`--continue [NAME]`, `--worktree`, `--skills`, `--yolo`, `--tui`, `--dev`.
+### Troubleshooting
 
-**Recreate the venv** if it's broken:
+#### Windows Defender or antivirus flags `uv.exe` as malware
+
+If your antivirus (Bitdefender, Windows Defender, etc.) quarantines `uv.exe` from the Hermes `bin` folder (`%LOCALAPPDATA%\hermes\bin\uv.exe`), this is a **false positive**. The file is Astral's `uv` — the Rust Python package manager Hermes bundles to manage its Python environment. ML-based antivirus engines commonly flag unsigned Rust binaries that download and install packages.
+
+**To verify your copy is authentic:**
+
+```powershell
+# Install GitHub CLI if needed
+winget install --id GitHub.cli
+
+# Login to GitHub
+gh auth login
+
+# Run verification
+$uv = "$env:LOCALAPPDATA\hermes\bin\uv.exe"
+$ver = (& $uv --version).Split(' ')[1]
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$zip = "$env:TEMP\uv.zip"
+Invoke-WebRequest "https://github.com/astral-sh/uv/releases/download/$ver/uv-x86_64-pc-windows-msvc.zip" -OutFile $zip -UseBasicParsing
+gh attestation verify $zip --repo astral-sh/uv
+Expand-Archive $zip "$env:TEMP\uv_x" -Force
+(Get-FileHash "$env:TEMP\uv_x\uv.exe").Hash -eq (Get-FileHash $uv).Hash
+```
+
+If attestation says "Verification succeeded" and the last line prints `True`, you're good.
+
+**To whitelist Hermes:**
+- **Windows Defender:** Run PowerShell as Admin → `Add-MpPreference -ExclusionPath "$env:LOCALAPPDATA\hermes\bin"`
+- **Bitdefender:** Add an exception in the Bitdefender console (Protection > Antivirus > Settings > Manage Exceptions)
+- Whitelist the **folder**, not the file hash — Hermes updates `uv` and the hash changes every version
+
+For more context, see the upstream Astral reports: [astral-sh/uv#13553](https://github.com/astral-sh/uv/issues/13553), [astral-sh/uv#15011](https://github.com/astral-sh/uv/issues/15011), [astral-sh/uv#10079](https://github.com/astral-sh/uv/issues/10079).
+
+---
+
+## Getting Started
 
 ```bash
-rm -rf .venv && python3.12 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -e .
+hermes              # Interactive CLI — start a conversation
+hermes model        # Choose your LLM provider and model
+hermes tools        # Configure which tools are enabled
+hermes config set   # Set individual config values
+hermes gateway      # Start the messaging gateway (Telegram, Discord, etc.)
+hermes setup        # Run the full setup wizard (configures everything at once)
+hermes claw migrate # Migrate from OpenClaw (if coming from OpenClaw)
+hermes update       # Update to the latest version
+hermes doctor       # Diagnose any issues
 ```
 
-Full runbook (extras install, dependency updates, remotes): [`howto.md`](howto.md).
+📖 **[Full documentation →](https://hermes-agent.nousresearch.com/docs/)**
 
-> SVG: [`diagrams/howto.svg`](diagrams/howto.svg)
+---
 
-## Ollama integration
+## Skip the API-key collection — Nous Portal
 
-Hermes talks to Ollama through Ollama's **OpenAI-compatible** API. Two URLs matter: **`/v1`** for
-generation and model listing, and the **native root** for unloading a model to free VRAM on switch.
+Hermes works with whatever provider you want — that's not changing. But if you'd rather not collect five separate API keys for the model, web search, image generation, TTS, and a cloud browser, **[Nous Portal](https://portal.nousresearch.com)** covers all of them under one subscription:
 
-![Ollama model switch flow](diagrams/ollama_model_switch.png)
+- **300+ models** — pick any of them with `/model <name>`
+- **Tool Gateway** — web search (Firecrawl), image generation (FAL), text-to-speech (OpenAI), cloud browser (Browser Use), all routed through your sub. No extra accounts.
 
-`~/.hermes/config.yaml` block:
-
-```yaml
-model:
-  default: qwen3.5:4b                       # whichever model is the current default
-  provider: custom                          # bare "custom" = endpoint defined by base_url
-  base_url: http://localhost:11434/v1       # Ollama's OpenAI-compatible endpoint (/v1 required)
-  api_key: ollama                           # Ollama ignores auth; any non-empty string works
-custom_providers:
-- name: Local Ollama
-  base_url: http://localhost:11434/v1
-  api_key: ollama
-  model: qwen3.5:4b                          # kept in sync with model.default by the picker
-```
-
-**Switching models** — `/model` opens the picker (Provider → Model). On selection the fork: (1) switches
-the live agent, (2) **persists** to `config.yaml` by default, (3) **unloads** the previous model from VRAM,
-(4) prints `✓ Model switched` / `▶ Now answering with: <model>` and refreshes the status bar. By name:
-`/model qwen3:14b` (session) or `/model qwen3:14b --global` (persist). The picker caps at `max_models=50`.
-
-For multi-GPU model splitting across the RTX 5080 + 3080, set `OLLAMA_SCHED_SPREAD` — see
-[`bare_metal_configs.md`](bare_metal_configs.md). Full wiring/verify steps:
-[`howto_ollama_integration.md`](howto_ollama_integration.md).
-
-> SVG: [`diagrams/ollama_model_switch.svg`](diagrams/ollama_model_switch.svg)
-
-## The deployment story (why a local venv exists)
-
-Out of the box, `./hermes` uses `#!/usr/bin/env python3`, so it runs under **whatever Python is first on
-`PATH`**. On worlock that defaulted to the *shared* venv at `/home/jeb/programs/python_programs/venv`,
-which (1) lacked hermes's dependencies (`prompt_toolkit`, `fire`, …) and (2) was **Python 3.10**, while
-hermes requires **≥ 3.11** — so it could not even `pip install -e .` the project.
-
-The fix was a dedicated, repo-local virtual environment built on Python 3.12:
+One command from a fresh install:
 
 ```bash
-cd /home/jeb/hermes-agent
-python3.12 -m venv .venv
-.venv/bin/python -m pip install --upgrade pip
-.venv/bin/python -m pip install -e .       # pulls all deps from pyproject.toml
+hermes setup --portal
 ```
 
-The `v` alias searches `./.venv` **before** the shared venv, so once this `.venv` exists, `v` activates the
-correct interpreter automatically. `.venv/` is gitignored and never committed.
+That logs you in via OAuth, sets Nous as your provider, and turns on the Tool Gateway. Check what's wired up any time with `hermes portal info`. Full details on the [Tool Gateway docs page](https://hermes-agent.nousresearch.com/docs/user-guide/features/tool-gateway).
 
-## Lessons learned
+You can still bring your own keys per-tool whenever you want — the gateway is per-backend, not all-or-nothing.
 
-A short post-mortem of the `ModuleNotFoundError` session, drawn as the three layered traps and the fix
-that resolved all of them at once:
+---
 
-![Lessons learned](diagrams/lessons_learned.png)
+## CLI vs Messaging Quick Reference
 
-- **Trap 1** — `env python3` shebang runs under *whatever* venv is active; activation order is the real
-  config.
-- **Trap 2** — the shared venv was Python 3.10; `requires-python >=3.11` makes that a dead end no `pip
-  install` can fix.
-- **Trap 3** — installing one missing module just reveals the next; install *the project* (`pip install
-  -e .`), not its imports one by one.
-- **Red herring** — a firecrawl Pydantic `UserWarning` (`json` field shadows a `BaseModel` attr) appears
-  post-fix; it's a warning, not an error — ignore it.
+Hermes has two entry points: start the terminal UI with `hermes`, or run the gateway and talk to it from Telegram, Discord, Slack, WhatsApp, Signal, or Email. Once you're in a conversation, many slash commands are shared across both interfaces.
 
-Full narrative: [`lessons_learned.md`](lessons_learned.md). Ollama-specific picker lessons:
-[`lessons_learned_ollama.md`](lessons_learned_ollama.md).
+| Action                         | CLI                                           | Messaging platforms                                                              |
+| ------------------------------ | --------------------------------------------- | -------------------------------------------------------------------------------- |
+| Start chatting                 | `hermes`                                      | Run `hermes gateway setup` + `hermes gateway start`, then send the bot a message |
+| Start fresh conversation       | `/new` or `/reset`                            | `/new` or `/reset`                                                               |
+| Change model                   | `/model [provider:model]`                     | `/model [provider:model]`                                                        |
+| Set a personality              | `/personality [name]`                         | `/personality [name]`                                                            |
+| Retry or undo the last turn    | `/retry`, `/undo`                             | `/retry`, `/undo`                                                                |
+| Compress context / check usage | `/compress`, `/usage`, `/insights [--days N]` | `/compress`, `/usage`, `/insights [days]`                                        |
+| Browse skills                  | `/skills` or `/<skill-name>`                  | `/<skill-name>`                                                                  |
+| Interrupt current work         | `Ctrl+C` or send a new message                | `/stop` or send a new message                                                    |
+| Platform-specific status       | `/platforms`                                  | `/status`, `/sethome`                                                            |
 
-> SVG: [`diagrams/lessons_learned.svg`](diagrams/lessons_learned.svg)
+For the full command lists, see the [CLI guide](https://hermes-agent.nousresearch.com/docs/user-guide/cli) and the [Messaging Gateway guide](https://hermes-agent.nousresearch.com/docs/user-guide/messaging).
 
-## Future directions
+---
 
-Hardening ideas that design out the original "wrong Python / missing deps" failure class. None are
-required for day-to-day use.
+## Documentation
 
-![Future directions](diagrams/future_directions.png)
+All documentation lives at **[hermes-agent.nousresearch.com/docs](https://hermes-agent.nousresearch.com/docs/)**:
 
-Pin Python (`.python-version` / fork-local shebang) · bootstrap `Makefile` · choose extras deliberately
-(`[voice]`, `[messaging]`, `[slack]`, `[cron]`) · keep the fork synced with upstream · commit a
-`requirements.lock.txt` · add a CI smoke test on 3.11/3.12/3.13 · wire `./hermes logs` into worlock's
-Netdata. Details: [`future_directions.md`](future_directions.md).
+| Section                                                                                             | What's Covered                                             |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| [Quickstart](https://hermes-agent.nousresearch.com/docs/getting-started/quickstart)                 | Install → setup → first conversation in 2 minutes          |
+| [CLI Usage](https://hermes-agent.nousresearch.com/docs/user-guide/cli)                              | Commands, keybindings, personalities, sessions             |
+| [Configuration](https://hermes-agent.nousresearch.com/docs/user-guide/configuration)                | Config file, providers, models, all options                |
+| [Messaging Gateway](https://hermes-agent.nousresearch.com/docs/user-guide/messaging)                | Telegram, Discord, Slack, WhatsApp, Signal, Home Assistant |
+| [Security](https://hermes-agent.nousresearch.com/docs/user-guide/security)                          | Command approval, DM pairing, container isolation          |
+| [Tools & Toolsets](https://hermes-agent.nousresearch.com/docs/user-guide/features/tools)            | 40+ tools, toolset system, terminal backends               |
+| [Skills System](https://hermes-agent.nousresearch.com/docs/user-guide/features/skills)              | Procedural memory, Skills Hub, creating skills             |
+| [Memory](https://hermes-agent.nousresearch.com/docs/user-guide/features/memory)                     | Persistent memory, user profiles, best practices           |
+| [MCP Integration](https://hermes-agent.nousresearch.com/docs/user-guide/features/mcp)               | Connect any MCP server for extended capabilities           |
+| [Cron Scheduling](https://hermes-agent.nousresearch.com/docs/user-guide/features/cron)              | Scheduled tasks with platform delivery                     |
+| [Context Files](https://hermes-agent.nousresearch.com/docs/user-guide/features/context-files)       | Project context that shapes every conversation             |
+| [Architecture](https://hermes-agent.nousresearch.com/docs/developer-guide/architecture)             | Project structure, agent loop, key classes                 |
+| [Contributing](https://hermes-agent.nousresearch.com/docs/developer-guide/contributing)             | Development setup, PR process, code style                  |
+| [CLI Reference](https://hermes-agent.nousresearch.com/docs/reference/cli-commands)                  | All commands and flags                                     |
+| [Environment Variables](https://hermes-agent.nousresearch.com/docs/reference/environment-variables) | Complete env var reference                                 |
 
-> SVG: [`diagrams/future_directions.svg`](diagrams/future_directions.svg)
+---
 
-## Release / modification history
+## Migrating from OpenClaw
 
-Every change this fork makes, oldest → newest, off the upstream v0.10.0 fork point (blue = docs/deployment,
-orange = model-picker feature, green = bugfix):
+If you're coming from OpenClaw, Hermes can automatically import your settings, memories, skills, and API keys.
 
-![Release timeline](diagrams/releases_timeline.png)
+**During first-time setup:** The setup wizard (`hermes setup`) automatically detects `~/.openclaw` and offers to migrate before configuration begins.
 
-| # | Commit | Type | Summary |
-|---|--------|------|---------|
-| 1 | `3e54e624d` | docs | Document worlock bare-metal deployment + venv fix |
-| 2 | `6964e0d55` | feat | `/model` picker lists live Ollama/custom-endpoint models |
-| 3 | `ca97965c7` | fix | Refresh status bar after model switch from `/model` picker |
-| 4 | `ba172f84e` | feat | Persist selection, show active model, unload old from VRAM |
-| 5 | `46453ed27` | fix | Stop per-turn re-resolve from reverting the picked model |
-| 6 | `47b06f19e` | docs | Add Ollama integration docs (howto, lessons, bare-metal config) |
-| 7 | `a63369b1a` | docs | Document `OLLAMA_SCHED_SPREAD` for multi-GPU model splitting |
+**Anytime after install:**
 
-> SVG: [`diagrams/releases_timeline.svg`](diagrams/releases_timeline.svg)
+```bash
+hermes claw migrate              # Interactive migration (full preset)
+hermes claw migrate --dry-run    # Preview what would be migrated
+hermes claw migrate --preset user-data   # Migrate without secrets
+hermes claw migrate --overwrite  # Overwrite existing conflicts
+```
 
-## Troubleshooting
+What gets imported:
 
-| Symptom | Cause | Fix |
-|---------|-------|-----|
-| `ModuleNotFoundError: No module named 'prompt_toolkit'` (or `fire`, etc.) | `./hermes` ran under a venv without hermes deps | Run `v` from the repo dir first, or call `.venv/bin/python ./hermes` |
-| `ERROR: Package 'hermes-agent' requires a different Python: 3.10.x not in '>=3.11'` | venv built on Python 3.10 | Rebuild the venv with `python3.12 -m venv .venv` |
-| `zsh: no matches found: .[voice]` | zsh globbed the extras brackets | Quote the extra: `'.[voice]'` |
-| `UserWarning: Field name "json" … shadows an attribute in parent "BaseModel"` | Harmless upstream firecrawl warning | Ignore — not an error |
+- **SOUL.md** — persona file
+- **Memories** — MEMORY.md and USER.md entries
+- **Skills** — user-created skills → `~/.hermes/skills/openclaw-imports/`
+- **Command allowlist** — approval patterns
+- **Messaging settings** — platform configs, allowed users, working directory
+- **API keys** — allowlisted secrets (Telegram, OpenRouter, OpenAI, Anthropic, ElevenLabs)
+- **TTS assets** — workspace audio files
+- **Workspace instructions** — AGENTS.md (with `--workspace-target`)
 
-If unsure which interpreter is active: `which python3 && python3 --version`. Inside the repo's venv it
-should report `…/hermes-agent/.venv/bin/python3` and `Python 3.12.x`.
+See `hermes claw migrate --help` for all options, or use the `openclaw-migration` skill for an interactive agent-guided migration with dry-run previews.
 
-## Companion documentation
+---
 
-| Doc | What's in it |
-|-----|--------------|
-| [`agents_skills_repo.md`](agents_skills_repo.md) | **Start here if you're an agent/frontier model** — verbose cold-start onboarding for this repo |
-| [`howto.md`](howto.md) | Operational runbook — activate venv, run subcommands, recreate the venv, update deps |
-| [`lessons_learned.md`](lessons_learned.md) | The debugging narrative and the traps that bit us |
-| [`future_directions.md`](future_directions.md) | Hardening ideas — pin Python, bootstrap script, extras, upstream sync |
-| [`bare_metal_system.md`](bare_metal_system.md) | Host hardware/OS/network overview for worlock |
-| [`bare_metal_system_config.md`](bare_metal_system_config.md) | Concrete config: paths, Python versions, `v.sh`, services |
-| [`howto_ollama_integration.md`](howto_ollama_integration.md) | Wiring Ollama into Hermes — pick/switch models, verify, troubleshoot |
-| [`howto_carnice9b_model.md`](howto_carnice9b_model.md) | Worked example — download a HF GGUF and configure it for Ollama+Hermes (Carnice-9b) |
-| [`lessons_learned_ollama.md`](lessons_learned_ollama.md) | Why the `/model` picker bugs existed and how they were fixed |
-| [`bare_metal_configs.md`](bare_metal_configs.md) | Ollama service + Hermes model config values for worlock |
-| [`UPSTREAM_README.md`](UPSTREAM_README.md) | The original NousResearch README, unmodified |
-| [`diagrams/`](diagrams/) | Graphviz `.dot` sources + rendered `.png`/`.svg` for every diagram above |
+## Contributing
+
+We welcome contributions! See the [Contributing Guide](https://hermes-agent.nousresearch.com/docs/developer-guide/contributing) for development setup, code style, and PR process.
+
+Quick start for contributors — use the standard installer, then work from the
+full git checkout it creates at `$HERMES_HOME/hermes-agent` (usually
+`~/.hermes/hermes-agent`). This matches the layout used by `hermes update`, the
+managed venv, lazy dependencies, gateway, and docs tooling.
+
+```bash
+curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash
+cd "${HERMES_HOME:-$HOME/.hermes}/hermes-agent"
+uv pip install -e ".[all,dev]"
+scripts/run_tests.sh
+```
+
+Manual clone fallback (for throwaway clones/CI where you intentionally do not
+want the managed install layout):
+
+Create the venv outside the cloned source tree — a venv inside the directory
+the agent operates from can be wiped by a relative-path command the agent runs
+against its own checkout, destroying the running runtime mid-session.
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv venv ~/.hermes/venvs/hermes-dev --python 3.11
+source ~/.hermes/venvs/hermes-dev/bin/activate
+uv pip install -e ".[all,dev]"
+scripts/run_tests.sh
+```
+
+---
+
+## Community
+
+- 💬 [Discord](https://discord.gg/NousResearch)
+- 📚 [Skills Hub](https://agentskills.io)
+- 🐛 [Issues](https://github.com/NousResearch/hermes-agent/issues)
+- 🔌 [computer-use-linux](https://github.com/avifenesh/computer-use-linux) — Linux desktop-control MCP server for Hermes and other MCP hosts, with AT-SPI accessibility trees, Wayland/X11 input, screenshots, and compositor window targeting.
+- 🔌 [HermesClaw](https://github.com/AaronWong1999/hermesclaw) — Community WeChat bridge: Run Hermes Agent and OpenClaw on the same WeChat account.
+
+---
 
 ## License
 
-MIT, inherited from upstream. See [`LICENSE`](LICENSE).
+MIT — see [LICENSE](LICENSE).
+
+Built by [Nous Research](https://nousresearch.com).
